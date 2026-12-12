@@ -28,7 +28,9 @@ jobs:
             jq -r '.files | to_entries[] | "\(.value) \(.key)"' src.json > /tmp/list.txt
             while read -r url name; do
               echo "download $name from $url"
-              curl -fsSL -o "$name" "$url"
+              curl -fsSL -4 --connect-timeout 10 --max-time 90 --retry 2 --retry-delay 2 \
+                -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" \
+                -o "$name" "$url" || curl -fsSL --connect-timeout 10 --max-time 90 -A "Mozilla/5.0" -o "$name" "$url"
               ls -l "$name"
             done < /tmp/list.txt
             jq '.files = {}' src.json > /tmp/src.json
