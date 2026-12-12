@@ -22,22 +22,18 @@ jobs:
         run: |
           SRC=https://raw.githubusercontent.com/curious-guoguo/curious-guoguo.github.io/main/fs2
           test -s style.css || curl -fsSL -o style.css "$SRC/style.css"
-      - name: 拉取站点文件（src.json 里列出的文件逐个下载并提交）
+      - name: 拉取站点文件（src.json 列出的文件逐个下载并提交）
         run: |
-          python3 - <<'PY'
-import json, subprocess, os
-p = 'src.json'
-d = json.load(open(p, encoding='utf-8'))
-files = d.get('files') or {}
-for name, url in list(files.items()):
-    print('download', name, '<-', url)
-    subprocess.check_call(['curl', '-fsSL', '-o', name, url])
-    print('  size', os.path.getsize(name))
-if files:
-    d['files'] = {}
-    json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
-PY
-          ls -l index.html play.html game.pack style.css
+          if jq -e '.files | length > 0' src.json > /dev/null; then
+            jq -r '.files | to_entries[] | "\(.value) \(.key)"' src.json > /tmp/list.txt
+            while read -r url name; do
+              echo "download $name from $url"
+              curl -fsSL -o "$name" "$url"
+              ls -l "$name"
+            done < /tmp/list.txt
+            jq '.files = {}' src.json > /tmp/src.json
+            mv /tmp/src.json src.json
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
