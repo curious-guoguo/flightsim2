@@ -34,7 +34,7 @@ jobs:
       - name: 打包站点
         run: |
           mkdir -p _site
-          cp -f index.html style.css p1.txt p2.txt p3.txt p4.txt p5.txt p6.txt _site/
+          cp -f index.html play.html style.css p1.txt p2.txt p3.txt p4.txt p5.txt p6.txt _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

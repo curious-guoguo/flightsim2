@@ -3,110 +3,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>飞行模拟器 2.0 · 网页版</title>
-<link rel="stylesheet" href="style.css">
-<style>#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#0b1420;color:#dfe9f5;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;z-index:99}
-#bootBar{width:220px;height:4px;background:#1d2c40;border-radius:2px;overflow:hidden}
-#bootBar i{display:block;height:100%;width:36%;background:#39c07a;animation:bw 1.1s ease-in-out infinite}
-@keyframes bw{0%{margin-left:-36%}100%{margin-left:100%}}
-#dlBox{position:fixed;right:12px;bottom:12px;z-index:60;font:12px/1.4 system-ui,sans-serif}
-#dlBtn{display:inline-block;padding:6px 12px;border-radius:6px;background:rgba(12,24,38,.78);color:#9fd8ff;border:1px solid #2b4a68;cursor:pointer;text-decoration:none;backdrop-filter:blur(4px)}
-#dlBtn:hover{background:rgba(20,40,62,.9);color:#cfeaff}</style>
+<title>飞行模拟器 2.0</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 120% at 50% 0%,#16324e 0%,#0a1420 55%,#070d15 100%);color:#e3edf8;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;display:flex;align-items:center;justify-content:center}
+#entry{text-align:center;padding:32px 24px;max-width:660px}
+h1{margin:0 0 10px;font-size:34px;letter-spacing:1px;font-weight:600;background:linear-gradient(90deg,#7fd4ff,#b9f5d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0 0 34px;color:#8fa7bf;font-size:13.5px}
+.btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:15px 34px;min-width:180px;justify-content:center;border-radius:10px;border:1px solid #2d4b69;background:rgba(18,34,52,.9);color:#cfe6fb;text-decoration:none;font-size:16px;cursor:pointer;transition:.18s}
+.btn:hover{border-color:#4a86b8;background:rgba(28,54,82,.95);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(180deg,#2f9d68,#1f7a4f);border-color:#3ec07f;color:#eafff4}
+.btn.primary:hover{background:linear-gradient(180deg,#35af75,#248a59);border-color:#5ce09a}
+.tip{margin-top:26px;color:#6f8499;font-size:12.5px;min-height:20px}
+.keys{margin-top:18px;color:#5d7288;font-size:12px;line-height:2}
+kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:#16283b;border:1px solid #27415c;color:#9fb9d2;font:12px/1.6 ui-monospace,monospace}
+</style>
 </head>
 <body>
-<div id="wrap">
-  <canvas id="game"></canvas>
-  <div id="minimapBox">
-    <canvas id="minimap" width="256" height="256"></canvas>
-    <div id="minimapTip">按住 M 放大</div>
+<div id="entry">
+  <h1>飞行模拟器 2.0</h1>
+  <p class="sub">HTML5 Canvas 纯前端飞行模拟器 · ZSQD 青岛流亭 · C172 / A320 / B738</p>
+  <div class="btns">
+    <a class="btn primary" href="play.html">▶&nbsp; 网页游玩</a>
+    <a class="btn" id="dlBtn" href="javascript:void 0">⤓&nbsp; 下载文件</a>
   </div>
-  <div id="chatBox"></div>
-  <div id="cmdBox" class="hidden">
-    <span id="cmdPrompt">/</span>
-    <input id="cmdInput" autocomplete="off" spellcheck="false">
-  </div>
-  <div id="menu" class="hidden">
-    <div id="menuPanel">
-      <div id="menuTabs">
-        <button data-tab="keys" class="tab active">按键</button>
-        <button data-tab="pilot" class="tab">操纵</button>
-        <button data-tab="gfx" class="tab">图像</button>
-        <button data-tab="world" class="tab">世界</button>
-        <button data-tab="about" class="tab">关于</button>
-        <button id="menuClose">✕</button>
-      </div>
-      <div id="menuBody"></div>
-      <div id="menuFoot">
-        <button id="btnDefaults">恢复默认</button>
-        <button id="btnExport">导出按键</button>
-        <button id="btnImport">导入按键</button>
-        <span id="menuHint">Esc 返回游戏</span>
-      </div>
-    </div>
-  </div>
-  <div id="crashPanel" class="hidden">
-    <div id="crashCard">
-      <div id="crashTitle">坠毁</div>
-      <div id="crashInfo"></div>
-      <button id="crashRespawn">按 R 重新起飞</button>
-    </div>
-  </div>
-  <div id="loading" class="hidden"></div>
-  <div id="fpsTag"></div>
+  <p class="tip" id="tip">下载版是单个 HTML 文件，双击就能离线运行</p>
+  <p class="keys"><kbd>W</kbd>/<kbd>S</kbd> 油门&nbsp; <kbd>A</kbd>/<kbd>D</kbd> 转向&nbsp; <kbd>↑</kbd><kbd>↓</kbd> 侧杆&nbsp; <kbd>E</kbd>/<kbd>Q</kbd> 滚转&nbsp; <kbd>Esc</kbd> 菜单&nbsp; <kbd>M</kbd> 地图</p>
 </div>
-<div id="dlBox"><a id="dlBtn" href="javascript:void 0">⤓ 下载单文件版</a></div>
-<div id="boot"><div>飞行模拟器 2.0 · 正在载入</div><div id="bootBar"><i></i></div><div id="bootMsg" style="font-size:12px;color:#7f93a8">首次加载稍慢，之后走缓存</div></div>
-<script id="loader">
+<script>
 (function () {
-  var msg = document.getElementById('bootMsg');
+  var btn = document.getElementById('dlBtn'), tip = document.getElementById('tip');
   var CHUNKS = ['p1.txt', 'p2.txt', 'p3.txt', 'p4.txt', 'p5.txt', 'p6.txt'];
-  function bytesOf(s) {
-    var bin = atob(s), n = bin.length, out = new Uint8Array(n);
-    for (var i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-  function gunzip(b64) {
-    if (typeof DecompressionStream !== 'function') throw new Error('浏览器太旧：需 Chrome/Edge 80+ 或 Safari 16.4+');
-    return new Response(new Blob([bytesOf(b64)]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  }
-  function run(text) {
-    var s = document.createElement('script');
-    s.textContent = text;
-    document.body.appendChild(s);
-    setTimeout(function () { var b = document.getElementById('boot'); if (b) b.remove(); }, 60);
-  }
-  function fix(b64) {
-    // p2 分片第 11315 位单字符修补（分片传输时丢失）
-    if (b64.length === 82860) b64 = b64.slice(0, 25125) + 'n' + b64.slice(25126);
-    return b64;
-  }
-  var payload = null;
-
-  Promise.all(CHUNKS.map(function (f) {
+  function getText(f) {
     return fetch(f).then(function (r) {
       if (!r.ok) throw new Error(f + ' ' + r.status);
       return r.text();
     });
-  })).then(function (parts) {
-    msg.textContent = '正在解压…';
-    var b64 = fix(parts.join('').replace(/\s+/g, ''));
-    payload = b64;
-    return gunzip(b64);
-  }).then(run).catch(function (e) {
-    msg.textContent = '载入失败：' + e.message;
-    msg.style.color = '#e5766b';
-  });
-
-  document.getElementById('dlBtn').addEventListener('click', function (ev) {
+  }
+  btn.addEventListener('click', function (ev) {
     ev.preventDefault();
-    var btn = this;
-    if (!payload) { btn.textContent = '还没载入完成'; return; }
+    if (btn.dataset.busy) return;
+    btn.dataset.busy = '1';
     btn.textContent = '打包中…';
-    Promise.all([fetch('index.html').then(function (r) { return r.text(); }),
-                 fetch('style.css').then(function (r) { return r.text(); })]).then(function (res) {
+    tip.textContent = '正在拉取游戏数据…';
+    Promise.all([getText('play.html'), getText('style.css'), Promise.all(CHUNKS.map(getText))]).then(function (res) {
       var page = res[0], css = res[1];
+      var b64 = res[2].join('').replace(/\s+/g, '');
+      if (b64.length === 82860) b64 = b64.slice(0, 25125) + 'n' + b64.slice(25126);
       page = page.replace('<link rel="stylesheet" href="style.css">', '<style>' + css.replace(/<\/style/gi, '<\\/style') + '</style>');
-      var self = '<script>(function(){var b64="' + payload + '";' +
+      var self = '<script>(function(){var b64="' + b64 + '";' +
         'function bytesOf(s){var b=atob(s),n=b.length,o=new Uint8Array(n);for(var i=0;i<n;i++)o[i]=b.charCodeAt(i);return o}' +
         'if(typeof DecompressionStream!=="function"){document.getElementById("bootMsg").textContent="浏览器太旧：需 Chrome/Edge 80+ 或 Safari 16.4+";return}' +
         'new Response(new Blob([bytesOf(b64)]).stream().pipeThrough(new DecompressionStream("gzip"))).text().then(function(t){' +
@@ -120,8 +67,14 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-      btn.textContent = '⤓ 下载单文件版';
-    }).catch(function (e) { btn.textContent = '打包失败：' + e.message; });
+      btn.textContent = '⤓&nbsp; 下载文件';
+      delete btn.dataset.busy;
+      tip.textContent = '已开始下载：飞行模拟器2.0.html（离线可玩）';
+    }).catch(function (e) {
+      btn.textContent = '⤓&nbsp; 下载文件';
+      delete btn.dataset.busy;
+      tip.textContent = '打包失败：' + e.message;
+    });
   });
 })();
 </script>
