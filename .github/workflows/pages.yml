@@ -18,23 +18,38 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: 同步静态资源（首次从旧站拷贝，之后自持）
+      - name: 样式表（首次从旧站拷贝，之后自持）
         run: |
           SRC=https://raw.githubusercontent.com/curious-guoguo/curious-guoguo.github.io/main/fs2
           test -s style.css || curl -fsSL -o style.css "$SRC/style.css"
-          for i in 1 2 3 4 5 6; do test -s "p$i.txt" || curl -fsSL -o "p$i.txt" "$SRC/p$i.txt"; done
-          ls -l *.txt style.css
+      - name: 拉取站点文件（src.json 里列出的文件逐个下载并提交）
+        run: |
+          python3 - <<'PY'
+import json, subprocess, os
+p = 'src.json'
+d = json.load(open(p, encoding='utf-8'))
+files = d.get('files') or {}
+for name, url in list(files.items()):
+    print('download', name, '<-', url)
+    subprocess.check_call(['curl', '-fsSL', '-o', name, url])
+    print('  size', os.path.getsize(name))
+if files:
+    d['files'] = {}
+    json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+PY
+          ls -l index.html play.html game.pack style.css
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          if ! git diff --cached --quiet; then git commit -m "sync static assets" && git push; fi
+          if ! git diff --cached --quiet; then git commit -m "sync site files" && git push; fi
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - name: 打包站点
         run: |
           mkdir -p _site
-          cp -f index.html play.html style.css p1.txt p2.txt p3.txt p4.txt p5.txt p6.txt _site/
+          cp -f index.html play.html style.css game.pack _site/
+          ls -l _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
