@@ -1,0 +1,42 @@
+name: deploy-pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 同步静态资源（首次从旧站拷贝，之后自持）
+        run: |
+          SRC=https://raw.githubusercontent.com/curious-guoguo/curious-guoguo.github.io/main/fs2
+          test -s style.css || curl -fsSL -o style.css "$SRC/style.css"
+          for i in 1 2 3 4 5 6; do test -s "p$i.txt" || curl -fsSL -o "p$i.txt" "$SRC/p$i.txt"; done
+          ls -l *.txt style.css
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then git commit -m "sync static assets" && git push; fi
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: 打包站点
+        run: |
+          mkdir -p _site
+          cp -f index.html style.css p1.txt p2.txt p3.txt p4.txt p5.txt p6.txt _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
