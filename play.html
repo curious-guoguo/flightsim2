@@ -86,14 +86,22 @@
     packB64 = PRE.b64;
     load = Promise.resolve(bytesOfB64(PRE.b64));
   } else {
-    load = fetch('game.pack?v=20261212', { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('game.pack ' + r.status);
-      return r.arrayBuffer();
-    }).then(function (buf) {
-      var u8 = new Uint8Array(buf);
-      packB64 = toB64(u8);
-      return u8;
-    });
+    /* 线上优先走已上传的当天包；同源 game.pack 只作兜底。 */
+    var packUrls = [
+      'https://aka.doubaocdn.com/s/Vg7k27t13h',
+      'game.pack?v=20261213'
+    ];
+    load = (function tryPack(i) {
+      if (i >= packUrls.length) return Promise.reject(new Error('game.pack 全部下载失败'));
+      return fetch(packUrls[i], { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('game.pack ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        var u8 = new Uint8Array(buf);
+        packB64 = toB64(u8);
+        return u8;
+      }).catch(function () { return tryPack(i + 1); });
+    })(0);
   }
   load.then(function (u8) {
     msg.textContent = '正在解压…';
