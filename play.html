@@ -89,8 +89,8 @@
   } else {
     /* 线上优先走当天上传的包；同源 game.pack 只作兜底。 */
     var packUrls = [
-      'https://aka.doubaocdn.com/s/FU9sUqKUkK',
-      'game.pack?v=20261214a'
+      'https://aka.doubaocdn.com/s/5qyMqbLHAA',
+      'game.pack?v=20261214b'
     ];
     load = (function tryPack(i) {
       if (i >= packUrls.length) return Promise.reject(new Error('game.pack 全部下载失败'));
