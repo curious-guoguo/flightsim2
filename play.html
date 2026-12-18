@@ -2,47 +2,98 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>飞行模拟器 2.0 · 网页版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b1727">
+<title>飞行模拟器 2.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1420'/%3E%3Cpath d='M10 36l44-18-16 18 16 18z' fill='%235ab4ff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
 <style>#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#0b1420;color:#dfe9f5;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;z-index:99}
 #bootBar{width:220px;height:4px;background:#1d2c40;border-radius:2px;overflow:hidden}
 #bootBar i{display:block;height:100%;width:36%;background:#39c07a;animation:bw 1.1s ease-in-out infinite}
 @keyframes bw{0%{margin-left:-36%}100%{margin-left:100%}}
-</style>
+#boot{z-index:9999;inset:0}#dlBtn[hidden]{display:none}</style>
+
 </head>
 <body>
 <div id="wrap">
   <canvas id="game"></canvas>
-  <div id="minimapBox">
+
+  <!-- 小屏飞行仪表，触控设备额外显示操纵区 -->
+  <div id="deck">
+    <button id="flightMenu" type="button" aria-label="暂停并打开飞行菜单" class="deck-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div id="readouts">
+      <div><small>空速 <span>km/h</span></small><b id="dSpeed">0</b></div>
+      <div><small>航向</small><b id="dHeading">000°</b></div>
+      <div><small>海拔 <span>m</span></small><b id="dAlt">0</b></div>
+      <div><small>离地 <span>m</span></small><b id="dAgl">0</b></div>
+    </div>
+    <button id="cameraBtn" type="button" class="deck-btn" aria-label="切换视角">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
+    <div id="guideBar"><span id="dInfo"></span><span id="dGuide"></span></div>
+    <div id="touchFlight">
+      <div id="stick" aria-label="飞行摇杆，向下拉起，地面左右转向">
+        <span id="stickLabel">转向</span><div id="stickCap"></div><small>拉起</small>
+      </div>
+      <div id="touchKeys">
+        <button id="gearBtn" type="button">起落架 <b>放下</b></button>
+        <button id="flapsBtn" type="button">襟翼 <b>0%</b></button>
+        <button id="wheelBrake" type="button">刹车</button>
+      </div>
+      <div id="throttle" role="slider" tabindex="0" aria-label="油门" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <small>油门</small><div id="thTrack"><i></i><b></b></div><output id="thValue">0%</output>
+      </div>
+    </div>
+    <button type="button" id="endOverview" class="deck-btn">返回飞行</button>
+  </div>
+  <button id="towBtn" type="button" hidden>牵引回跑道</button>
+
+  <!-- 小地图（按住 M 撑开） -->
+  <div id="minimapBox" role="button" aria-label="放大或收起小地图">
     <canvas id="minimap" width="256" height="256"></canvas>
     <div id="minimapTip">按住 M 放大</div>
   </div>
+
+  <!-- 命令输出聊天区 -->
   <div id="chatBox"></div>
+
+  <!-- 命令输入框 -->
   <div id="cmdBox" class="hidden">
     <span id="cmdPrompt">/</span>
-    <input id="cmdInput" autocomplete="off" spellcheck="false">
+    <input id="cmdInput" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" aria-label="游戏指令">
+    <button id="cmdSend" type="button">执行</button>
+    <button id="cmdCancel" type="button">取消</button>
   </div>
+
+  <!-- 设置菜单 -->
   <div id="menu" class="hidden">
     <div id="menuPanel">
       <div id="menuTabs">
-        <button data-tab="keys" class="tab active">按键</button>
+        <button data-tab="flight" class="tab">飞行</button>
+        <button data-tab="acft" class="tab active">机型</button>
+        <button data-tab="keys" class="tab">按键</button>
         <button data-tab="pilot" class="tab">操纵</button>
         <button data-tab="gfx" class="tab">图像</button>
         <button data-tab="world" class="tab">世界</button>
         <button data-tab="about" class="tab">关于</button>
-        <button id="menuClose">✕</button>
+        <button id="menuClose" aria-label="关闭菜单">✕</button>
+      </div>
+      <div id="menuSearchWrap">
+        <input id="menuSearch" type="text" placeholder="搜索设置（机型 / 视距 / 种子 / 风…）" autocomplete="off" spellcheck="false">
+        <span id="menuSearchHint"></span>
       </div>
       <div id="menuBody"></div>
       <div id="menuFoot">
         <button id="btnDefaults">恢复默认</button>
         <button id="btnExport">导出按键</button>
         <button id="btnImport">导入按键</button>
-        <span id="menuHint">Esc 返回游戏</span>
+        <button type="button" id="dlBtn">下载离线版</button><span id="menuHint">Esc 返回游戏</span>
       </div>
     </div>
   </div>
+
+  <!-- 坠毁面板 -->
   <div id="crashPanel" class="hidden">
     <div id="crashCard">
       <div id="crashTitle">坠毁</div>
@@ -50,10 +101,11 @@
       <button id="crashRespawn">按 R 重新起飞</button>
     </div>
   </div>
+
   <div id="loading"><div id="loadSpin"></div><div id="loadTxt">正在生成世界…</div></div>
   <div id="fpsTag"></div>
 </div>
-<div id="dlBox"><a id="dlBtn" href="javascript:void 0">⤓ 下载单文件版</a></div>
+
 <div id="boot"><div>飞行模拟器 2.0 · 正在载入</div><div id="bootBar"><i></i></div><div id="bootMsg" style="font-size:12px;color:#7f93a8">首次加载稍慢，之后走缓存</div></div>
 <script id="loader">
 (function () {
@@ -84,25 +136,17 @@
   }
   var load;
   if (PRE && PRE.b64) {
+    document.getElementById('dlBtn').hidden = true;
     packB64 = PRE.b64;
     load = Promise.resolve(bytesOfB64(PRE.b64));
   } else {
-    /* 线上优先走当天上传的包；同源 game.pack 只作兜底。 */
-    var packUrls = [
-      'https://aka.doubaocdn.com/s/iiQIrZs1Rx',
-      'game.pack?v=20261213r25'
-    ];
-    load = (function tryPack(i) {
-      if (i >= packUrls.length) return Promise.reject(new Error('game.pack 全部下载失败'));
-      return fetch(packUrls[i], { cache: 'no-store' }).then(function (r) {
-        if (!r.ok) throw new Error('game.pack ' + r.status);
-        return r.arrayBuffer();
-      }).then(function (buf) {
-        var u8 = new Uint8Array(buf);
-        packB64 = toB64(u8);
-        return u8;
-      }).catch(function () { return tryPack(i + 1); });
-    })(0);
+    var stylesheet = document.createElement('link');
+    stylesheet.rel='stylesheet'; stylesheet.href='style.css?v=90c01a1fe7a5';
+    document.head.appendChild(stylesheet);
+    load = Promise.all([
+      new Promise(function (resolve,reject) { stylesheet.onload=resolve; stylesheet.onerror=function(){reject(new Error('样式加载失败'));}; }),
+      fetch('game.pack?v=90c01a1fe7a5').then(function (r) { if (!r.ok) throw new Error('game.pack ' + r.status); return r.arrayBuffer(); })
+    ]).then(function(parts) { var u8=new Uint8Array(parts[1]);packB64=toB64(u8);return u8; });
   }
   load.then(function (u8) {
     msg.textContent = '正在解压…';
@@ -124,8 +168,8 @@
     if (!packB64) { btn.textContent = '还没载入完成'; return; }
     btn.textContent = '打包中…';
     Promise.all([
-      fetch('play.html', { cache: 'no-store' }).then(function (r) { return r.text(); }),
-      fetch('style.css', { cache: 'no-store' }).then(function (r) { return r.text(); })
+      fetch('play.html?v=90c01a1fe7a5', { cache: 'no-store' }).then(function (r) { return r.text(); }),
+      fetch('style.css?v=90c01a1fe7a5', { cache: 'no-store' }).then(function (r) { return r.text(); })
     ]).then(function (res) {
       var data = '{"b64":"' + packB64 + '","css":"' + toB64(new TextEncoder().encode(res[1])) + '"}';
       var out = res[0].replace('null; /*__PRELOAD_DATA__*/', data + ';');
@@ -136,15 +180,10 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-      btn.textContent = '⤓ 下载单文件版';
+      btn.textContent = '下载离线版';
     }).catch(function (e) { btn.textContent = '打包失败：' + e.message; });
   });
 })();
 </script>
 </body>
 </html>
-
-
-
-
-
