@@ -141,11 +141,11 @@
     load = Promise.resolve(bytesOfB64(PRE.b64));
   } else {
     var stylesheet = document.createElement('link');
-    stylesheet.rel='stylesheet'; stylesheet.href='style.css?v=90c01a1fe7a5';
+    stylesheet.rel='stylesheet'; stylesheet.href='style.css?v=de63f05064ec';
     document.head.appendChild(stylesheet);
     load = Promise.all([
       new Promise(function (resolve,reject) { stylesheet.onload=resolve; stylesheet.onerror=function(){reject(new Error('样式加载失败'));}; }),
-      fetch('game.pack?v=90c01a1fe7a5').then(function (r) { if (!r.ok) throw new Error('game.pack ' + r.status); return r.arrayBuffer(); })
+      fetch('game.pack?v=de63f05064ec').then(function (r) { if (!r.ok) throw new Error('game.pack ' + r.status); return r.arrayBuffer(); })
     ]).then(function(parts) { var u8=new Uint8Array(parts[1]);packB64=toB64(u8);return u8; });
   }
   load.then(function (u8) {
@@ -168,8 +168,8 @@
     if (!packB64) { btn.textContent = '还没载入完成'; return; }
     btn.textContent = '打包中…';
     Promise.all([
-      fetch('play.html?v=90c01a1fe7a5', { cache: 'no-store' }).then(function (r) { return r.text(); }),
-      fetch('style.css?v=90c01a1fe7a5', { cache: 'no-store' }).then(function (r) { return r.text(); })
+      fetch('play.html?v=de63f05064ec', { cache: 'no-store' }).then(function (r) { return r.text(); }),
+      fetch('style.css?v=de63f05064ec', { cache: 'no-store' }).then(function (r) { return r.text(); })
     ]).then(function (res) {
       var data = '{"b64":"' + packB64 + '","css":"' + toB64(new TextEncoder().encode(res[1])) + '"}';
       var out = res[0].replace('null; /*__PRELOAD_DATA__*/', data + ';');
