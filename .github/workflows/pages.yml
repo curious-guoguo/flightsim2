@@ -48,7 +48,7 @@ jobs:
       - name: 打包站点
         run: |
           mkdir -p _site
-          cp -f index.html play.html style.css game.pack _site/
+          cp -f index.html play.html style.css game.pack lan.zip _site/
           ls -l _site
       - uses: actions/upload-pages-artifact@v3
         with:
