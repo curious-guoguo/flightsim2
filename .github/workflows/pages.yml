@@ -49,6 +49,8 @@ jobs:
         run: |
           mkdir -p _site
           cp -f index.html play.html style.css game.pack lan.zip _site/
+          mkdir -p _site/stable
+          cp -f stable/index.html stable/play.html stable/lan.zip _site/stable/
           ls -l _site
       - uses: actions/upload-pages-artifact@v3
         with:
