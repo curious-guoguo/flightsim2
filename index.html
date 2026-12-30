@@ -21,7 +21,7 @@
   var params=new URLSearchParams(location.search);
   if(params.get('home')==='1')return;
   var game=new URL('play.html?v=3.1.0-snapshot.10',location.href);
-  for(var key of ['seed','plane','mode','lobby','world','from','to','runway','arrival','time','spawn','fly'])if(params.has(key))game.searchParams.set(key,params.get(key));
+  for(var key of ['seed','plane','mode','demo','lobby','world','from','to','runway','arrival','time','spawn','fly'])if(params.has(key))game.searchParams.set(key,params.get(key));
   if(/^#friend=[BS][A-HJ-NP-Z2-9]{8}$/i.test(location.hash))game.hash=location.hash;
   location.replace(game.href);
 })();
